@@ -21,11 +21,31 @@ if [ -f "phpunit.xml" ]; then
   # Defer to local config
   phpunit "$@"
 else
-  # Check if we are running a specific test or test folder.
-  if [ $# -gt 0 ] && [ -e "$1" ]; then
-    TEST_PATH="$1"
-    shift
-    phpunit --bootstrap $PWD/$DDEV_DOCROOT/core/tests/bootstrap.php "$TEST_PATH" "$@"
+  # Check if we are running a specific test or test folder. The path can be in
+  # any position, for example after an option such as "-c <file>". PHPUnit's own
+  # argument parser tells it apart from the value of an option. It exits with 0
+  # when a test path is given, 1 when none is, and 2 when it cannot parse the
+  # arguments.
+  PARSE_RESULT=0
+  php -r '
+    require "vendor/autoload.php";
+    try {
+      $configuration = (new PHPUnit\TextUI\CliArguments\Builder())->fromParameters($argv, []);
+    }
+    catch (Throwable $e) {
+      exit(2);
+    }
+    // PHPUnit 9 has hasArgument(), PHPUnit 10 and later have arguments().
+    $given = method_exists($configuration, "arguments") ? $configuration->arguments() !== [] : $configuration->hasArgument();
+    exit($given ? 0 : 1);
+  ' -- "$@" >/dev/null 2>&1 || PARSE_RESULT=$?
+  if [ "$PARSE_RESULT" -gt 1 ]; then
+    # The parser is not available, or the arguments are invalid: only check
+    # the first argument.
+    if [ $# -gt 0 ] && [ -e "$1" ]; then PARSE_RESULT=0; else PARSE_RESULT=1; fi
+  fi
+  if [ "$PARSE_RESULT" -eq 0 ]; then
+    phpunit --bootstrap $PWD/$DDEV_DOCROOT/core/tests/bootstrap.php "$@"
   else
     # Run all custom module tests.
     phpunit --bootstrap $PWD/$DDEV_DOCROOT/core/tests/bootstrap.php $DDEV_DOCROOT/$DRUPAL_PROJECTS_PATH "$@"
