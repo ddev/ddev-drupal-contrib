@@ -60,7 +60,7 @@ This project provides the following DDEV container commands.
 - `ddev nightwatch` Run Nightwatch tests, requires [DDEV Selenium Standalone Chrome](https://github.com/ddev/ddev-selenium-standalone-chrome).
 - `ddev phpcs` Run [PHP_CodeSniffer](https://github.com/PHPCSStandards/PHP_CodeSniffer).
 - `ddev phpcbf` Fix phpcs findings.
-- `ddev phpstan`. Run [phpstan](https://phpstan.org) on project files.
+- `ddev phpstan`. Run [phpstan](https://phpstan.org) on project files. Without a PHPStan configuration in your project, the [GitLab Templates](https://git.drupalcode.org/project/gitlab_templates) default is used for the run and then removed. To customize it, commit a `phpstan.neon` or `phpstan.neon.dist`. A baseline created with `--generate-baseline` is kept.
 - `ddev eslint` Run [ESLint](https://github.com/eslint/eslint) on JavaScript files.
 - `ddev stylelint` Run [Stylelint](https://github.com/stylelint/stylelint) on CSS files.
 - `ddev core-version`. Update your codebase to a newer or older version of Drupal core. [More info](#changing-the-drupal-core-version).
