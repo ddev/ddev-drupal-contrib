@@ -37,6 +37,7 @@ teardown_file() {
   ddev mutagen sync
   run -0 grep -Fx "/vendor/" .gitignore
   run -0 grep -Fx "/web/" .gitignore
+  run -0 grep -Fx "/recipes/" .gitignore
 
   echo "/custom/" > .gitignore
   ddev mutagen sync
@@ -80,7 +81,39 @@ teardown_file() {
   ddev mutagen sync
 }
 
+@test "phpstan removes the files it generates" {
+  rm -f phpstan.neon phpstan-baseline.neon
+  ddev mutagen sync
+  run ddev phpstan --no-progress
+  assert_output --partial "Using configuration file"
+  ddev mutagen sync
+  for dir in . web/modules/custom/test_drupal_contrib; do
+    for file in phpstan.neon phpstan-baseline.neon; do
+      run ! ddev exec "test -e $dir/$file || test -L $dir/$file"
+    done
+  done
+
+  # A generated baseline is kept, and the exit code of PHPStan is preserved.
+  printf '<?php\nphpstan_test_undefined();\n' > phpstan_test.php
+  ddev symlink-project
+  ddev mutagen sync
+  run ! ddev phpstan --no-progress
+  assert_output --partial "phpstan_test_undefined"
+  run -0 ddev phpstan --no-progress --generate-baseline
+  run ! ddev exec test -e phpstan.neon
+  run -0 ddev exec grep phpstan_test_undefined phpstan-baseline.neon
+  run -0 ddev phpstan --no-progress
+  run -0 ddev exec test -s phpstan-baseline.neon
+
+  ddev exec rm phpstan_test.php phpstan-baseline.neon web/modules/custom/test_drupal_contrib/phpstan_test.php web/modules/custom/test_drupal_contrib/phpstan-baseline.neon
+  ddev mutagen sync
+}
+
 @test "phpstan uses the project root configuration" {
+  # Existing files must survive the run.
+  printf 'parameters:\n  level: 0\n' > phpstan.neon
+  touch phpstan-baseline.neon
+  ddev mutagen sync
   # Simulate the broken relative link created by earlier versions.
   ddev exec ln -sfn web/phpstan.neon web/modules/custom/test_drupal_contrib/phpstan.neon
   run ddev phpstan --no-progress
