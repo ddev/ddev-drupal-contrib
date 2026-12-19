@@ -1,0 +1,66 @@
+#!/bin/bash
+
+#ddev-generated
+## Command provided by https://github.com/ddev/ddev-drupal-contrib
+## Description: Re-download libraries and reinstall Drupal.
+## Usage: reset-test-env
+## Example: "ddev reset-test-env" or "ddev reset-test-env"
+
+# If there are environment variables defined for this add-on, include them.
+if [ -f "${DDEV_APPROOT}/.ddev/.env.ddev-drupal-contrib" ]; then
+  set -a
+  # shellcheck source=/dev/null
+  source "${DDEV_APPROOT}/.ddev/.env.ddev-drupal-contrib"
+  set +a
+fi
+
+# Drupal refuses to install if web/sites/default/files exists after
+# SA-CORE-2026-017 and SA-CORE-2026-019.
+if [ -d "web/sites/default/files" ]; then
+  chmod +w web/sites/default web/sites/default/*
+  rm -fr web/sites/default/files
+fi
+
+# Drupal refuses to install if web/sites/default/settings.php exists after
+# SA-CORE-2026-017 and SA-CORE-2026-019.
+if [ -f "web/sites/default/settings.php" ]; then
+  chmod +w web/sites/default web/sites/default/*
+  rm web/sites/default/settings.php
+fi
+
+# Install PHP, JavaScript dependencies.
+ddev poser
+ddev exec "cd web/core && yarn install"
+
+# Symlink the contrib module into place.
+ddev symlink-project
+
+# Starting in 11.4.0, Drupal ships a 'dr' command: see
+# https://www.drupal.org/node/3584928
+if [ -x "vendor/bin/dr" ]; then
+  ddev dr install "${DDEV_DRUPAL_CONTRIB_RESET_PROFILE:-standard}"
+else
+  ddev drush -y si "${DDEV_DRUPAL_CONTRIB_RESET_PROFILE:-standard}"
+fi
+
+# Install your module (or one of its test modules). Note
+# $DDEV_DRUPAL_CONTRIB_RESET_EXTENSIONS needs to be a comma-separated list.
+if [ -n "$DDEV_DRUPAL_CONTRIB_RESET_EXTENSIONS" ]; then
+  # Allow test modules to be installed.
+  chmod +w web/sites/default/settings.php
+  # shellcheck disable=SC2016
+  echo '$settings["extension_discovery_scan_tests"] = TRUE;' | tee -a web/sites/default/settings.php
+
+  if [ -x "vendor/bin/dr" ]; then
+    ddev dr -y ex:install "$DDEV_DRUPAL_CONTRIB_RESET_EXTENSIONS"
+  else
+    ddev drush -y pm:install "$DDEV_DRUPAL_CONTRIB_RESET_EXTENSIONS"
+  fi
+fi
+
+# Display a login link.
+if [ -x "vendor/bin/dr" ]; then
+  ddev dr user:login
+else
+  ddev drush -y user:login
+fi

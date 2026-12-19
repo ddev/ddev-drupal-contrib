@@ -64,6 +64,12 @@ This project provides the following DDEV container commands.
 - `ddev eslint` Run [ESLint](https://github.com/eslint/eslint) on JavaScript files.
 - `ddev stylelint` Run [Stylelint](https://github.com/stylelint/stylelint) on CSS files.
 - `ddev core-version`. Update your codebase to a newer or older version of Drupal core. [More info](#changing-the-drupal-core-version).
+- `ddev reset-test-env` Re-download libraries and reinstall Drupal.
+    1. Deletes `web/sites/default/files` and `web/sites/default/settings.php` if they exist. This is necessary to reinstall Drupal after SA-CORE-2026-017 and SA-CORE-2026-019.
+    2. Runs `ddev poser`, `ddev exec "cd web/core && yarn install"` (i.e.: install javascript dependencies), and `ddev symlink-project`
+    3. Reinstalls Drupal with the install profile specfied in the `DDEV_DRUPAL_CONTRIB_RESET_PROFILE` environment variable, or the `standard` profile if that environment variable is not set. You can set a value in `.ddev/.env.ddev-drupal-contrib`.
+    4. Installs modules specified in the environment variable `DDEV_DRUPAL_CONTRIB_RESET_EXTENSIONS` (if set). This should be a comma-separated list. If your module ships with a test module (i.e.: at `tests/modules/*/*.info.yml`), you can specify it here. You can set a value in `.ddev/.env.ddev-drupal-contrib`.
+    5. Displays a login link.
 
 ## Codebase layout
 
