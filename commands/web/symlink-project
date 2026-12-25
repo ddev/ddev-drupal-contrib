@@ -28,5 +28,5 @@ rm -f symlink_project.php
 
 # Ignore generated Drupal paths, unless the project already manages its own .gitignore.
 if [ ! -e .gitignore ]; then
-  printf "/vendor/\n/web/\n" > .gitignore
+  printf "/vendor/\n/web/\n/recipes/\n" > .gitignore
 fi
