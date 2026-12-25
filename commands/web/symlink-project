@@ -11,11 +11,16 @@ set -eu -o pipefail
 
 export _WEB_ROOT=$DDEV_DOCROOT
 cd "$DDEV_COMPOSER_ROOT" || exit
+# Normalize the docroot: DDEV keeps a leading "./" or a trailing "/" as given.
+_docroot=${DDEV_DOCROOT#./}
+_docroot=${_docroot%/}
 curl -fsSL -O https://git.drupalcode.org/project/gitlab_templates/-/raw/default-ref/scripts/symlink_project.php
 
 if [ -z "${PROJECT_FILES-}" ]; then
   # Suppress a warning.
-  PROJECT_FILES=$(ls -A --ignore="$DDEV_DOCROOT" --ignore="vendor" --ignore="symlink_project.php" --ignore=".ddev" --ignore=".idea" --ignore=".claude")
+  # Ignore the docroot's top-level directory, since ls matches names, not paths.
+  # For a nested docroot such as foo/web, nothing else in foo/ is linked.
+  PROJECT_FILES=$(ls -A --ignore="${_docroot%%/*}" --ignore="vendor" --ignore="symlink_project.php" --ignore=".ddev" --ignore=".idea" --ignore=".claude")
   export PROJECT_FILES
 fi
 
@@ -28,5 +33,5 @@ rm -f symlink_project.php
 
 # Ignore generated Drupal paths, unless the project already manages its own .gitignore.
 if [ ! -e .gitignore ]; then
-  printf "/vendor/\n/$DDEV_DOCROOT/\n/recipes/\n" > .gitignore
+  printf '/vendor/\n/%s/\n/recipes/\n' "$_docroot" > .gitignore
 fi
