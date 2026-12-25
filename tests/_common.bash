@@ -12,7 +12,12 @@ _common_setup() {
   ddev delete -Oy ${PROJNAME} >/dev/null 2>&1 || true
   cp -R ${DIR}/tests/testdata/test_drupal_contrib/* ${TESTDIR}
   cd ${TESTDIR}
-  ddev config --project-name=${PROJNAME} --project-type=drupal --docroot=web --php-version=8.3 --corepack-enable --web-environment-add=COMPOSER_NO_SECURITY_BLOCKING=1
+  # Drupal 12 requires a newer PHP version.
+  local php_version=8.3
+  if [ "$TEST_DRUPAL_CORE" = "12" ]; then
+    php_version=8.5
+  fi
+  ddev config --project-name=${PROJNAME} --project-type=drupal --docroot=web --php-version=${php_version} --corepack-enable --web-environment-add=COMPOSER_NO_SECURITY_BLOCKING=1
   if [ -n "$TEST_DRUPAL_CORE" ] && [ "$TEST_DRUPAL_CORE" != "default" ]; then
     ddev dotenv set .ddev/.env.web --drupal-core "^${TEST_DRUPAL_CORE}"
   fi

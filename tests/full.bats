@@ -2,7 +2,7 @@ load helpers/bats-support/load.bash
 load helpers/bats-assert/load.bash
 
 setup_file() {
-  if [ -n "$TEST_DRUPAL_CORE" ] && [ "$TEST_DRUPAL_CORE" != "10" ] && [ "$TEST_DRUPAL_CORE" != "11"  ]; then
+  if [ -n "$TEST_DRUPAL_CORE" ] && [ "$TEST_DRUPAL_CORE" != "10" ] && [ "$TEST_DRUPAL_CORE" != "11" ] && [ "$TEST_DRUPAL_CORE" != "12" ]; then
     skip "TEST_DRUPAL_CORE=$TEST_DRUPAL_CORE not handled by this test suite" >&2
   fi
   load '_common.bash'
@@ -150,4 +150,18 @@ teardown_file() {
   ddev mutagen sync
   ddev stylelint --version
   ddev eslint --version
+}
+
+@test "ddev eslint lints files in symlinked directories" {
+  mkdir js
+  printf 'debugger;\n' > js/eslint_test.js
+  ddev mutagen sync
+  ddev symlink-project
+  ddev mutagen sync
+
+  run ! ddev eslint
+  assert_output --partial "js/eslint_test.js"
+
+  rm -r js web/modules/custom/test_drupal_contrib/js
+  ddev mutagen sync
 }
