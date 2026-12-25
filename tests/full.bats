@@ -124,6 +124,20 @@ teardown_file() {
   assert_output "/var/www/html/phpstan-baseline.neon"
 }
 
+@test "ddev phpunit runs a test path given after an option once" {
+  run -0 ddev phpunit -c web/core/phpunit.xml.dist tests/src
+  assert_output --partial "OK (1 test, 1 assertion)"
+}
+
+@test "ddev phpunit does not take an option value for a test path" {
+  mkdir phpunit_include
+  ddev mutagen sync
+  run -0 ddev phpunit -c web/core/phpunit.xml.dist --include-path phpunit_include
+  assert_output --partial "OK (1 test, 1 assertion)"
+  rm -r phpunit_include
+  ddev mutagen sync
+}
+
 @test "drupal core version" {
   run -0 ddev exec 'drush st --fields=drupal-version --format=string | cut -d. -f1'
   # Default core version is ^11.
