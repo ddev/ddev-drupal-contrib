@@ -137,3 +137,17 @@ teardown_file() {
   ddev stylelint --version
   ddev eslint --version
 }
+
+@test "ddev eslint lints files in symlinked directories" {
+  mkdir js
+  printf 'debugger;\n' > js/eslint_test.js
+  ddev mutagen sync
+  ddev symlink-project
+  ddev mutagen sync
+
+  run ! ddev eslint
+  assert_output --partial "js/eslint_test.js"
+
+  rm -r js web/modules/custom/test_drupal_contrib/js
+  ddev mutagen sync
+}
