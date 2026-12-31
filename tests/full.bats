@@ -144,12 +144,38 @@ teardown_file() {
   assert_output "${TEST_DRUPAL_CORE:-11}"
 }
 
-@test "node tools availability" {
+@test "ddev stylelint is available" {
   ddev exec "cd web/core && yarn install"
   ddev exec touch web/core/.env
   ddev mutagen sync
   ddev stylelint --version
+}
+
+@test "ddev eslint links .prettierignore on the first run and preserves an existing file" {
+  local ignore=web/modules/custom/test_drupal_contrib/.prettierignore
+  printf 'dependencies: {  }\n' > eslint_test.yml
+  ddev mutagen sync
+  ddev symlink-project
+  ddev mutagen sync
+
+  # Lint the fixture first because --version also creates .prettierignore.
+  run -0 ddev eslint
+  run -0 ddev exec readlink "$ignore"
+  assert_output "/var/www/html/.prettierignore"
+
+  # Verify that ESLint still reports duplicate YAML keys.
+  printf 'name: One\nname: Two\n' > eslint_test.yml
+  ddev mutagen sync
+  run ! ddev eslint
+  assert_output --partial "eslint_test.yml"
+
+  ddev exec "rm $ignore && echo 'eslint_test.yml' > $ignore"
   ddev eslint --version
+  run -0 ddev exec cat "$ignore"
+  assert_output "eslint_test.yml"
+
+  ddev exec rm "$ignore" eslint_test.yml web/modules/custom/test_drupal_contrib/eslint_test.yml
+  ddev mutagen sync
 }
 
 @test "ddev eslint lints files in symlinked directories" {
